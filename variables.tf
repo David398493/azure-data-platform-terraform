@@ -35,5 +35,5 @@ locals {
 
 variable "github_repo" {
   type    = string
-  default = "David398493/azure-data-platform-terraform"
+  default = "David398493@186217713/azure-data-platform-terraform@1500778341"
 }
