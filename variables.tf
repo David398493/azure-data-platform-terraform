@@ -32,3 +32,8 @@ locals {
   }
   layers = ["bronze", "silver", "gold"]
 }
+
+variable "github_repo" {
+  type    = string
+  default = "David398493/azure-data-platform-terraform"
+}
