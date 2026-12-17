@@ -3,5 +3,5 @@
 *.tfstate.*
 *.tfvars
 tfplan
-crash.log*
-.csv
+crash.log
+*.csv
