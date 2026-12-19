@@ -8,22 +8,20 @@ resource "azurerm_user_assigned_identity" "github" {
 
 # Confía en tokens de GitHub para pull requests de ESTE repo
 resource "azurerm_federated_identity_credential" "github_pr" {
-  name                = "github-pull-request"
-  resource_group_name = azurerm_resource_group.rg.name
-  parent_id           = azurerm_user_assigned_identity.github.id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = "https://token.actions.githubusercontent.com"
-  subject             = "repo:${var.github_repo}:pull_request"
+  name                      = "github-pull-request"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "repo:${var.github_repo}:pull_request"
 }
 
 # ... y para ejecuciones manuales desde la rama main
 resource "azurerm_federated_identity_credential" "github_main" {
-  name                = "github-main"
-  resource_group_name = azurerm_resource_group.rg.name
-  parent_id           = azurerm_user_assigned_identity.github.id
-  audience            = ["api://AzureADTokenExchange"]
-  issuer              = "https://token.actions.githubusercontent.com"
-  subject             = "repo:${var.github_repo}:ref:refs/heads/main"
+  name                      = "github-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.github.id
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  subject                   = "repo:${var.github_repo}:ref:refs/heads/main"
 }
 
 # --- Permisos: solo lo necesario para hacer PLAN (no apply) ---
