@@ -29,6 +29,7 @@ locals {
     env        = var.env
     owner      = "david"
     managed_by = "terraform"
+    repo       = "azure-data-platform-terraform"
   }
   layers = ["bronze", "silver", "gold"]
 }
