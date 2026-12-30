@@ -61,3 +61,83 @@ resource "azurerm_data_factory_dataset_parquet" "silver_parquet_param" {
     dynamic_filename_enabled = true
   }
 }
+# --- 4. Pipeline guiado por metadatos ---
+resource "azurerm_data_factory_pipeline" "metadata_ingest" {
+  name            = "pl_metadata_ingest"
+  data_factory_id = azurerm_data_factory.adf.id
+
+  activities_json = jsonencode([
+    {
+      name = "LookupTables"
+      type = "Lookup"
+      typeProperties = {
+        source = {
+          type           = "JsonSource"
+          storeSettings  = { type = "AzureBlobFSReadSettings" }
+          formatSettings = { type = "JsonReadSettings" }
+        }
+        dataset = {
+          referenceName = azurerm_data_factory_custom_dataset.config_tables.name
+          type          = "DatasetReference"
+        }
+        firstRowOnly = false
+      }
+    },
+    {
+      name      = "FilterEnabled"
+      type      = "Filter"
+      dependsOn = [{ activity = "LookupTables", dependencyConditions = ["Succeeded"] }]
+      typeProperties = {
+        items     = { value = "@activity('LookupTables').output.value", type = "Expression" }
+        condition = { value = "@equals(item().enabled, true)", type = "Expression" }
+      }
+    },
+    {
+      name      = "ForEachTable"
+      type      = "ForEach"
+      dependsOn = [{ activity = "FilterEnabled", dependencyConditions = ["Succeeded"] }]
+      typeProperties = {
+        items        = { value = "@activity('FilterEnabled').output.Value", type = "Expression" }
+        isSequential = false
+        batchCount   = 4
+        activities = [
+          {
+            name = "CopyTableToSilver"
+            type = "Copy"
+            inputs = [{
+              referenceName = azurerm_data_factory_dataset_delimited_text.bronze_csv_param.name
+              type          = "DatasetReference"
+              parameters = {
+                folder = { value = "@item().source_folder", type = "Expression" }
+                file   = { value = "@item().source_file", type = "Expression" }
+              }
+            }]
+            outputs = [{
+              referenceName = azurerm_data_factory_dataset_parquet.silver_parquet_param.name
+              type          = "DatasetReference"
+              parameters = {
+                folder = { value = "@item().target_folder", type = "Expression" }
+                file   = { value = "@concat(item().table, '.parquet')", type = "Expression" }
+              }
+            }]
+            typeProperties = {
+              source = {
+                type          = "DelimitedTextSource"
+                storeSettings = { type = "AzureBlobFSReadSettings" }
+                formatSettings = {
+                  type                  = "DelimitedTextReadSettings"
+                  compressionProperties = null
+                }
+              }
+              sink = {
+                type           = "ParquetSink"
+                storeSettings  = { type = "AzureBlobFSWriteSettings" }
+                formatSettings = { type = "ParquetWriteSettings" }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ])
+}
