@@ -72,9 +72,12 @@ resource "azurerm_data_factory_pipeline" "metadata_ingest" {
       type = "Lookup"
       typeProperties = {
         source = {
-          type           = "JsonSource"
-          storeSettings  = { type = "AzureBlobFSReadSettings" }
-          formatSettings = { type = "JsonReadSettings" }
+          type          = "JsonSource"
+          storeSettings = { type = "AzureBlobFSReadSettings" }
+          formatSettings = {
+            type                  = "JsonReadSettings"
+            compressionProperties = null
+          }
         }
         dataset = {
           referenceName = azurerm_data_factory_custom_dataset.config_tables.name
